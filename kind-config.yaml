@@ -1,0 +1,30 @@
+# Kind cluster configuration
+# Creates a cluster with 1 control plane and 2 worker nodes
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: suilens-cluster
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Catalog Service API
+      - containerPort: 30001
+        hostPort: 30001
+        listenAddress: "0.0.0.0"
+      # Order Service API
+      - containerPort: 30002
+        hostPort: 30002
+        listenAddress: "0.0.0.0"
+      # Notification Service API
+      - containerPort: 30003
+        hostPort: 30003
+        listenAddress: "0.0.0.0"
+      # WebSocket Server
+      - containerPort: 30008
+        hostPort: 30008
+        listenAddress: "0.0.0.0"
+      # Frontend
+      - containerPort: 30517
+        hostPort: 30517
+        listenAddress: "0.0.0.0"
+  - role: worker
+  - role: worker

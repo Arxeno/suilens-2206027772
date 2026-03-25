@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import { cors } from "@elysiajs/cors";
+import { swagger } from "@elysiajs/swagger";
 import { db } from "./db";
 import { orders } from "./db/schema";
 import { eq } from "drizzle-orm";
@@ -17,6 +18,19 @@ interface CatalogLens {
 
 const app = new Elysia()
   .use(cors())
+  .use(swagger({
+    documentation: {
+      info: {
+        title: "Order Service API",
+        version: "1.0.0",
+        description: "API untuk mengelola pemesanan rental lensa",
+      },
+      tags: [
+        { name: "Orders", description: "Operasi terkait pemesanan" },
+        { name: "Health", description: "Health check endpoints" },
+      ],
+    },
+  }))
   .post(
     "/api/orders",
     async ({ body }) => {
@@ -77,15 +91,48 @@ const app = new Elysia()
     },
     {
       body: t.Object({
-        customerName: t.String(),
-        customerEmail: t.String({ format: "email" }),
-        lensId: t.String({ format: "uuid" }),
-        startDate: t.String(),
-        endDate: t.String(),
+        customerName: t.String({ description: "Nama customer" }),
+        customerEmail: t.String({ format: "email", description: "Email customer" }),
+        lensId: t.String({ format: "uuid", description: "ID lensa yang dipesan" }),
+        startDate: t.String({ description: "Tanggal mulai sewa (YYYY-MM-DD)" }),
+        endDate: t.String({ description: "Tanggal selesai sewa (YYYY-MM-DD)" }),
       }),
+      detail: {
+        summary: "Create new order",
+        description: "Membuat pemesanan rental lensa baru. Service akan mengambil data lensa dari Catalog Service dan menghitung total harga berdasarkan durasi sewa.",
+        tags: ["Orders"],
+        requestBody: {
+          content: {
+            "application/json": {
+              example: {
+                customerName: "Budi Santoso",
+                customerEmail: "budi@example.com",
+                lensId: "550e8400-e29b-41d4-a716-446655440000",
+                startDate: "2025-03-01",
+                endDate: "2025-03-05",
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: "Order created successfully" },
+          404: { description: "Lens not found" },
+          400: { description: "Invalid date range" },
+          500: { description: "Failed to create order" },
+        },
+      },
     },
   )
-  .get("/api/orders", async () => db.select().from(orders))
+  .get("/api/orders", async () => db.select().from(orders), {
+    detail: {
+      summary: "Get all orders",
+      description: "Mengambil semua data pemesanan",
+      tags: ["Orders"],
+      responses: {
+        200: { description: "List of orders" },
+      },
+    },
+  })
   .get("/api/orders/:id", async ({ params }) => {
     const results = await db
       .select()
@@ -97,8 +144,44 @@ const app = new Elysia()
       });
     }
     return results[0];
+  }, {
+    detail: {
+      summary: "Get order by ID",
+      description: "Mengambil detail pemesanan berdasarkan UUID",
+      tags: ["Orders"],
+      parameters: [
+        {
+          name: "id",
+          in: "path",
+          required: true,
+          description: "UUID order",
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      responses: {
+        200: { description: "Order details" },
+        404: { description: "Order not found" },
+      },
+    },
   })
-  .get("/health", () => ({ status: "ok", service: "order-service" }))
+  .get("/health", () => ({ status: "ok", service: "order-service" }), {
+    detail: {
+      summary: "Health check",
+      description: "Endpoint untuk memeriksa kesehatan service",
+      tags: ["Health"],
+      responses: {
+        200: {
+          description: "Service healthy",
+          content: {
+            "application/json": {
+              example: { status: "ok", service: "order-service" },
+            },
+          },
+        },
+      },
+    },
+  })
   .listen(3002);
 
 console.log(`Order Service running on port ${app.server?.port}`);
+console.log(`Swagger UI: http://localhost:${app.server?.port}/swagger`);

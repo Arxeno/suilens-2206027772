@@ -1,0 +1,6 @@
+# Namespace untuk deployment
+# Ganti <NPM> dengan NPM kamu sebelum apply
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: suilens-2206027772

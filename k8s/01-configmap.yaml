@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: suilens-2206027772
+data:
+  # Service URLs
+  CATALOG_SERVICE_URL: "http://catalog-service:3001"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672"
+  
+  # Frontend environment
+  VITE_CATALOG_API: "http://localhost:30001"
+  VITE_ORDER_API: "http://localhost:30002"
+  VITE_WS_URL: "ws://localhost:30008"

@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: suilens-2206027772
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: suilens-frontend:latest
+          imagePullPolicy: Never
+          env:
+            - name: VITE_CATALOG_API
+              value: "http://localhost:30001"
+            - name: VITE_ORDER_API
+              value: "http://localhost:30002"
+            - name: VITE_WS_URL
+              value: "ws://localhost:30003/ws/notifications"
+          ports:
+            - containerPort: 5173
+              name: http
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "250m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: suilens-2206027772
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 5173
+      targetPort: 5173
+      nodePort: 30517
+      name: http
